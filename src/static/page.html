@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cited Tutor</title>
+<style>
+  :root { color-scheme: light dark }
+  body { font: 1.05rem/1.6 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem }
+  form { display: flex; gap: .5rem; flex-wrap: wrap }
+  input { flex: 1 1 16rem; font: inherit; padding: .6rem }
+  button { font: inherit; padding: .6rem 1.2rem }
+  blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid #2f7d6b }
+</style>
+<h1>Cited Tutor</h1>
+<p>Ask about the course. Every sentence is checked against the notes before you see it.</p>
+<form>
+  <input name="q" aria-label="Your question" minlength="3" maxlength="500" required
+         placeholder="Why does an agent loop need a limit?">
+  <button>Ask</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>
+  const out = document.querySelector('#out'), form = document.querySelector('form');
+  const add = (tag, text, to = out) => {
+    const el = document.createElement(tag); el.textContent = text; to.append(el); return el;
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true; out.replaceChildren(); add('p', 'Checking the notes…');
+    try {
+      const r = await fetch('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: form.q.value }) });
+      const data = await r.json();
+      out.replaceChildren();
+      if (!r.ok) throw new Error();
+      add('p', data.answer);
+      for (const s of data.sources) add('blockquote', `[${s.id}] ${s.title}: ${s.text}`);
+    } catch { out.replaceChildren(); add('p', 'The tutor is unavailable. Please try again.'); }
+    button.disabled = false;
+  });
+</script>
+</html>
